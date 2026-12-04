@@ -1,0 +1,31 @@
+# OpenHarmony / DevEco Studio build and local state
+.build/
+build/
+out/
+oh_modules/
+node_modules/
+.hvigor/
+.idea/
+.cxx/
+*.hap
+*.hsp
+*.har
+*.app
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+local.properties
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
