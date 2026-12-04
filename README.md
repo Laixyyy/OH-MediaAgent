@@ -10,7 +10,34 @@ OpenHarmony 端侧智能媒体任务编排系统的 D 模块：Agent 意图解�
 
 ## 当前状态
 
-第一阶段：建立本地 Git 仓库和 GitHub 私有仓库。业务代码尚未开始。
+本仓库为 GitHub Private Repository。D 模块纯业务逻辑已实现于 `src/MediaAgentD.ts`，可独立测试；尚未与 A/B 模块集成，也未在 OpenHarmony/QEMU 上编译运行。
+
+## 快速使用
+
+```ts
+import { createPlan, changeMode, cancelPlan, submitPlan, toDisplayItems } from './src/MediaAgentD';
+
+const media = { uri: 'file://example.mp4', hasVideo: true, hasAudio: true };
+const plan = createPlan('plan_1', 'full_media_processing', media);
+const items = toDisplayItems(plan); // A 模块用于 ArkUI 展示
+const revised = changeMode(plan, 'quick_preview');
+const cancelled = cancelPlan(revised); // 仅未提交计划可取消
+
+// B 模块接口目前为暂定方案，提交成功后返回 status 为 submitted 的新计划。
+// const submitted = await submitPlan(plan, dagSubmitter);
+```
+
+`createPlan`、`changeMode` 和 `cancelPlan` 返回新计划，不修改传入对象。`submitPlan` 等待 B 的异步提交成功后才标记为 `submitted`；失败时原草稿仍可修改或重试。完整接口及协商事项见 `docs/architecture.md`。
+
+## 本地验证
+
+使用 Node.js 24：
+
+```sh
+node --experimental-strip-types --test tests/media-agent-d.test.mjs
+```
+
+该命令仅验证纯逻辑，不代替 DevEco Studio 的 ArkTS 编译和 OpenHarmony/QEMU 集成测试。
 
 ## 开发与集成约定
 
@@ -19,7 +46,7 @@ OpenHarmony 端侧智能媒体任务编排系统的 D 模块：Agent 意图解�
 - 与 B 模块的任务结构、ID、类型、依赖格式及传递接口需要协商确认。确认前的设计均为暂定方案。
 - 不提交密钥、令牌、IDE 缓存或构建产物。
 
-下一阶段将编写架构与接口文档，然后再开始业务实现。
+下一步：与 A/B 确认接口契约，并在可用的 OpenHarmony 工具链上做编译及集成验证。
 
 ## 待核对事项
 
