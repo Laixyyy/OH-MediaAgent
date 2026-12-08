@@ -55,6 +55,9 @@ test('修改、取消和提交生命周期；B 收到独立副本', async () => 
   assert.equal(submitted.tasks[0].dependsOn.length, 0);
   assert.ok(received);
   await assert.rejects(() => submitPlan(submitted, { async submit() {} }), /草稿/);
-  await assert.rejects(() => submitPlan(original, { async submit() { throw new Error('B unavailable'); } }), /B unavailable/);
+  await assert.rejects(() => submitPlan(original, { async submit() {} }), /已提交/);
+  const retryDraft = createPlan('p3_retry', '预览', media);
+  await assert.rejects(() => submitPlan(retryDraft, { async submit() { throw new Error('B unavailable'); } }), /B unavailable/);
+  assert.equal(retryDraft.status, 'draft');
   assert.equal(original.status, 'draft');
 });

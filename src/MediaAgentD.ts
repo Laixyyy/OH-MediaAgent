@@ -147,22 +147,44 @@ export function createPlan(id: string, intent: string, media: MediaInput): TaskP
     hasVideo: media.hasVideo, hasAudio: media.hasAudio }, status: 'draft', tasks: tasks };
 }
 
+// Shared by all callers in this module instance. Plan IDs must be unique per run.
+// Keep successful IDs so stale draft copies cannot be submitted again.
+const submissionStates: Map<string, string> = new Map<string, string>();
+
+function requireUnsubmitted(id: string): void {
+  const state: string | undefined = submissionStates.get(id);
+  if (state === 'submitting') throw new Error('计划正在提交，不能重复提交、修改或取消');
+  if (state === 'submitted') throw new Error('计划已提交，不能重复提交、修改或取消');
+}
+
 export function changeMode(plan: TaskPlan, intent: string): TaskPlan {
   if (plan.status !== 'draft') throw new Error('只能修改未提交的计划');
+  requireUnsubmitted(plan.id);
   return createPlan(plan.id, intent, copyMedia(plan.media));
 }
 
 export function cancelPlan(plan: TaskPlan): TaskPlan {
   if (plan.status !== 'draft') throw new Error('只能取消未提交的计划');
+  requireUnsubmitted(plan.id);
   return { id: plan.id, mode: plan.mode, media: copyMedia(plan.media), status: 'cancelled',
     tasks: copyTasks(plan.tasks) };
 }
 
 export async function submitPlan(plan: TaskPlan, submitter: DagSubmitter): Promise<TaskPlan> {
   if (plan.status !== 'draft') throw new Error('只能提交草稿计划');
-  await submitter.submit(plan.id, copyTasks(plan.tasks));
-  return { id: plan.id, mode: plan.mode, media: copyMedia(plan.media), status: 'submitted',
-    tasks: copyTasks(plan.tasks) };
+  requireUnsubmitted(plan.id);
+  // Capture everything before awaiting B; callers and B each retain their own copy.
+  const snapshot: TaskPlan = { id: plan.id, mode: plan.mode, media: copyMedia(plan.media),
+    status: 'submitted', tasks: copyTasks(plan.tasks) };
+  submissionStates.set(snapshot.id, 'submitting');
+  try {
+    await submitter.submit(snapshot.id, copyTasks(snapshot.tasks));
+  } catch (error) {
+    submissionStates.delete(snapshot.id);
+    throw error;
+  }
+  submissionStates.set(snapshot.id, 'submitted');
+  return snapshot;
 }
 
 /** 供 A 的 ArkUI 列表直接使用，不包含执行状态。 */

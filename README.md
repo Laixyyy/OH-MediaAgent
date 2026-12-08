@@ -27,14 +27,14 @@ const cancelled = cancelPlan(revised); // 仅未提交计划可取消
 // const submitted = await submitPlan(plan, dagSubmitter);
 ```
 
-`createPlan`、`changeMode` 和 `cancelPlan` 返回新计划，不修改传入对象。`submitPlan` 等待 B 的异步提交成功后才标记为 `submitted`；失败时原草稿仍可修改或重试。完整接口及协商事项见 `docs/architecture.md`。
+`createPlan`、`changeMode` 和 `cancelPlan` 返回新计划，不修改传入对象。`submitPlan` 按计划 ID 阻止正在提交及已提交计划的重复请求，等待 B 成功后返回 `submitted` 快照；失败时释放提交锁，原草稿仍可修改或重试。原对象不被修改，但旧草稿的同 ID 提交、修改和取消操作会被提交记录拦截。完整接口及协商事项见 `docs/architecture.md`。
 
 ## 本地验证
 
 使用 Node.js 24：
 
 ```sh
-node --experimental-strip-types --test tests/media-agent-d.test.mjs
+node --experimental-strip-types --test tests/*.test.mjs
 ```
 
 该命令仅验证纯逻辑，不代替 DevEco Studio 的 ArkTS 编译和 OpenHarmony/QEMU 集成测试。
